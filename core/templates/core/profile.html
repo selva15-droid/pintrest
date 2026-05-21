@@ -1,0 +1,169 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.username }} — PinVault{% endblock %}
+
+{% block content %}
+<div class="profile-page" data-user-id="{{ profile_user.id }}">
+
+  <!-- Profile Header -->
+  <div class="profile-header">
+    <div class="profile-avatar-wrap">
+      {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="{{ profile_user.username }}" class="profile-avatar">
+      {% else %}
+        <div class="profile-avatar" style="background:linear-gradient(135deg,var(--accent),var(--gold));display:grid;place-items:center;color:white;font-size:40px;font-weight:700;">
+          {{ profile_user.username|first|upper }}
+        </div>
+      {% endif %}
+      <div class="profile-online-dot"></div>
+    </div>
+
+    <h1 class="profile-name">
+      {{ profile_user.get_full_name|default:profile_user.username }}
+    </h1>
+    <div class="profile-username">@{{ profile_user.username }}</div>
+
+    {% if profile.bio %}
+    <p class="profile-bio">{{ profile.bio }}</p>
+    {% endif %}
+
+    {% if profile.website %}
+    <a href="{{ profile.website }}" target="_blank" rel="noopener"
+       style="color:var(--accent);font-size:14px;text-decoration:none;margin-bottom:16px;display:block;">
+       🔗 {{ profile.website|truncatechars:40 }}
+    </a>
+    {% endif %}
+
+    <div class="profile-stats">
+      <div class="profile-stat">
+        <span class="profile-stat-num">{{ pins_count }}</span>
+        <span class="profile-stat-label">Pins</span>
+      </div>
+      <div class="profile-stat">
+        <span class="profile-stat-num followers-count">{{ profile.followers_count }}</span>
+        <span class="profile-stat-label">Followers</span>
+      </div>
+      <div class="profile-stat">
+        <span class="profile-stat-num">{{ profile.following_count }}</span>
+        <span class="profile-stat-label">Following</span>
+      </div>
+    </div>
+
+    <div class="profile-actions">
+      {% if user == profile_user %}
+        <a href="/profile/{{ user.username }}/edit/" class="btn btn-secondary" style="padding:10px 24px;">
+          ✏️ Edit Profile
+        </a>
+        <a href="/upload/" class="btn btn-primary" style="padding:10px 24px;">
+          + New Pin
+        </a>
+      {% elif user.is_authenticated %}
+        <button class="follow-btn {% if is_following %}following{% endif %}"
+                id="followBtn"
+                onclick="toggleFollow({{ profile_user.id }}, this)">
+          {% if is_following %}Following{% else %}Follow{% endif %}
+        </button>
+      {% else %}
+        <a href="/login/" class="btn btn-primary" style="padding:10px 28px;">Follow</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="profile-tabs">
+    <button class="profile-tab active" data-tab="pins">📌 Pins</button>
+    {% if user == profile_user %}
+    <button class="profile-tab" data-tab="saved">🔖 Saved</button>
+    {% endif %}
+  </div>
+
+  <!-- Pins Tab -->
+  <div data-pane="pins">
+    <div class="masonry-container" id="userPinsGrid"></div>
+  </div>
+
+  <!-- Saved Tab (only for own profile) -->
+  {% if user == profile_user %}
+  <div data-pane="saved" class="hidden">
+    <div class="masonry-container" id="savedPinsGrid"></div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Profile-specific tab loading
+document.addEventListener('DOMContentLoaded', () => {
+  const userId = {{ profile_user.id }};
+  const isOwner = {{ user.id|default:0 }} === userId;
+
+  async function loadTabPins(type) {
+    const containerId = type === 'saved' ? 'savedPinsGrid' : 'userPinsGrid';
+    const container = document.querySelector(`#${containerId}`);
+    if (!container || container.dataset.loaded) return;
+    container.dataset.loaded = '1';
+
+    const params = new URLSearchParams();
+    if (type === 'saved') params.set('saved', '1');
+    else params.set('user', userId);
+
+    try {
+      const data = await apiGet(`/api/pins/?${params.toString()}`);
+      if (!data.results?.length) {
+        container.innerHTML = `
+          <div class="empty-state" style="column-span:all">
+            <div class="empty-icon">${type === 'saved' ? '🔖' : '📌'}</div>
+            <h3>${type === 'saved' ? 'No saved pins yet' : 'No pins yet'}</h3>
+            <p>${isOwner ? '<a href="/upload/" style="color:var(--accent)">Create your first pin</a>' : 'Nothing to show here'}</p>
+          </div>`;
+      } else {
+        data.results.forEach(pin => {
+          const avatarUrl = pin.author?.profile?.avatar_url || '/static/core/img/default-avatar.svg';
+          const authorName = pin.author?.username || 'Unknown';
+          const card = document.createElement('div');
+          card.className = 'pin-card';
+          card.innerHTML = `
+            <div class="pin-card-img-wrap">
+              <img src="${pin.image_url}" alt="${pin.title}" loading="lazy">
+              <div class="pin-card-overlay">
+                <div class="pin-overlay-actions">
+                  <button class="pin-action-btn ${pin.is_liked ? 'liked' : ''}"
+                          onclick="event.stopPropagation(); toggleLike(${pin.id}, this)">♥</button>
+                  <button class="pin-action-btn ${pin.is_saved ? 'saved' : ''}"
+                          onclick="event.stopPropagation(); toggleSave(${pin.id}, this)">🔖</button>
+                </div>
+              </div>
+            </div>
+            <div class="pin-card-body">
+              <div class="pin-card-title">${pin.title}</div>
+              <div class="pin-card-stats"><span class="pin-stat">♥ ${pin.likes_count}</span></div>
+            </div>`;
+          card.addEventListener('click', () => window.location.href = `/pin/${pin.id}/`);
+          container.appendChild(card);
+        });
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  // Tabs
+  const tabs = document.querySelectorAll('.profile-tab');
+  const panes = document.querySelectorAll('[data-pane]');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      panes.forEach(p => p.classList.toggle('hidden', p.dataset.pane !== target));
+      loadTabPins(target);
+    });
+  });
+
+  // Load initial
+  loadTabPins('pins');
+});
+</script>
+{% endblock %}

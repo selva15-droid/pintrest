@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PinVault{% endblock %}</title>
+  <meta name="description" content="Discover and save beautiful images on PinVault">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/css/main.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% block navbar %}
+<nav class="navbar">
+  <a href="/" class="nav-logo">
+    <div class="nav-logo-icon">📌</div>
+    <span class="nav-logo-text">PinVault</span>
+  </a>
+
+ 
+
+  <div class="nav-actions">
+    <button class="theme-toggle" title="Toggle theme">🌙</button>
+
+    {% if user.is_authenticated %}
+      <a href="/upload/" class="nav-btn nav-btn-primary">
+        <span>+</span> Create
+      </a>
+      <div class="nav-dropdown">
+        {% if user.profile.avatar %}
+          <img src="{{ user.profile.avatar.url }}" alt="{{ user.username }}" class="nav-avatar">
+        {% else %}
+          <div class="nav-avatar" style="background:linear-gradient(135deg,var(--accent),var(--gold));display:grid;place-items:center;color:white;font-weight:700;font-size:16px;">
+            {{ user.username|first|upper }}
+          </div>
+        {% endif %}
+        <div class="nav-dropdown-menu">
+          <a href="/profile/{{ user.username }}/" class="nav-dropdown-item">👤 My Profile</a>
+          <a href="/upload/" class="nav-dropdown-item">📌 Create Pin</a>
+          <a href="/admin/" class="nav-dropdown-item">⚙️ Admin</a>
+          <div class="nav-dropdown-divider"></div>
+          <a href="/logout/" class="nav-dropdown-item danger">🚪 Log Out</a>
+        </div>
+      </div>
+    {% else %}
+      <a href="/login/" class="nav-btn">Log in</a>
+      <a href="/register/" class="nav-btn nav-btn-primary">Sign up</a>
+    {% endif %}
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}{% endblock %}
+
+<div class="toast-container"></div>
+
+<script src="{% static 'core/js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

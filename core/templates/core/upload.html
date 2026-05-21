@@ -1,0 +1,126 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Create Pin — PinVault{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+  <div class="upload-card">
+    <!-- Preview Pane -->
+    <div class="upload-preview-pane">
+      <label class="drop-zone" for="imageInput">
+        <div class="drop-icon">🖼</div>
+        <h3>Drop your image here</h3>
+        <p>or click to browse</p>
+        <p style="font-size:11px;margin-top:8px;color:var(--text-muted)">PNG, JPG, WEBP up to 10MB</p>
+      </label>
+      <img src="" alt="Preview" class="upload-img-preview hidden">
+    </div>
+
+    <!-- Form Pane -->
+    <div class="upload-form-pane">
+      <div class="upload-title-section">
+        <h2>Create a Pin</h2>
+        <p>Share something beautiful with the world</p>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" id="uploadForm">
+        {% csrf_token %}
+        <input type="file" name="image" id="imageInput" accept="image/*" style="display:none" required>
+
+        <div class="form-group">
+          <label class="form-label">Title <span style="color:var(--accent)">*</span></label>
+          <input type="text" name="title" class="form-control" placeholder="Give your pin a great title…"
+                 required maxlength="200" data-maxlength="200">
+          <div class="char-counter">0/200</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control textarea" placeholder="Tell the story behind this image…"
+                    maxlength="1000" data-maxlength="1000" rows="3"></textarea>
+          <div class="char-counter">0/1000</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category" class="upload-select">
+            {% for value, label in categories %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Tags</label>
+          <input type="text" name="tags" class="form-control" placeholder="minimal, aesthetic, warm tones…">
+          <div class="form-hint">Comma-separated tags to help people find your pin</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Link (optional)</label>
+          <input type="url" name="link" class="form-control" placeholder="https://…">
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:24px;">
+          <a href="/" class="btn btn-secondary" style="flex:1;text-align:center;">Cancel</a>
+          <button type="submit" class="btn btn-primary" style="flex:2;" id="submitBtn">
+            Publish Pin ✨
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelector('#uploadForm').addEventListener('submit', function(e) {
+    const imageInput = document.querySelector('#imageInput');
+    if (!imageInput.files || !imageInput.files[0]) {
+      e.preventDefault();
+      Toast.error('Please select an image first');
+      return;
+    }
+    const btn = document.querySelector('#submitBtn');
+    btn.textContent = 'Publishing…';
+    btn.disabled = true;
+  });
+
+  // Handle form submission via fetch for better UX
+  document.querySelector('#uploadForm').addEventListener('submit', async function(e) {
+    const imageInput = document.querySelector('#imageInput');
+    if (!imageInput.files || !imageInput.files[0]) return; // handled above
+
+    e.preventDefault();
+    const btn = document.querySelector('#submitBtn');
+    btn.textContent = 'Publishing…';
+    btn.disabled = true;
+
+    const formData = new FormData(this);
+    const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+
+    try {
+      const res = await fetch('/api/pins/create/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken },
+        body: formData
+      });
+      const data = await res.json();
+      if (data.id) {
+        Toast.success('Pin published! ✨');
+        setTimeout(() => window.location.href = `/pin/${data.id}/`, 800);
+      } else {
+        Toast.error(Object.values(data)[0] || 'Failed to publish pin');
+        btn.textContent = 'Publish Pin ✨';
+        btn.disabled = false;
+      }
+    } catch (err) {
+      Toast.error('Something went wrong. Please try again.');
+      btn.textContent = 'Publish Pin ✨';
+      btn.disabled = false;
+    }
+  }, { capture: false });
+</script>
+{% endblock %}

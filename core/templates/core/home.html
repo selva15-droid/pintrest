@@ -1,0 +1,52 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}PinVault — Discover Beautiful Ideas{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    ✦ Curate your visual world
+  </div>
+  <h1>Discover ideas that<br><em>inspire you</em></h1>
+  <p class="hero-sub">Save, share, and explore beautiful imagery from creators around the world.</p>
+  {% if not user.is_authenticated %}
+  <div class="hero-actions">
+    <a href="/register/" class="btn btn-primary" style="padding:13px 32px;font-size:16px;">Get started — it's free</a>
+    <a href="/login/" class="btn btn-secondary" style="padding:13px 32px;font-size:16px;">Log in</a>
+  </div>
+  {% endif %}
+</section>
+
+<!-- Search (hidden, synced with nav) -->
+<input type="text" id="searchInput" style="display:none" aria-hidden="true">
+
+<!-- Category Filter -->
+<div class="category-bar">
+  <button class="cat-pill active" data-category="all">🌟 All</button>
+  {% for value, label in categories %}
+  <button class="cat-pill" data-category="{{ value }}">{{ label }}</button>
+  {% endfor %}
+</div>
+
+<!-- Masonry Grid -->
+<div class="masonry-container" id="pinGrid"></div>
+
+<!-- Infinite Scroll Trigger -->
+<div class="load-more-trigger"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Sync nav search to hidden input
+  const navIn = document.querySelector('#navSearchInput');
+  const hiddenIn = document.querySelector('#searchInput');
+  if (navIn && hiddenIn) {
+    navIn.addEventListener('input', () => {
+      hiddenIn.value = navIn.value;
+      hiddenIn.dispatchEvent(new Event('input'));
+    });
+  }
+</script>
+{% endblock %}

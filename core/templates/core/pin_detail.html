@@ -1,0 +1,163 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ pin.title }} — PinVault{% endblock %}
+
+{% block content %}
+<div class="pin-detail-page">
+  <div class="pin-detail-card">
+    <!-- Image -->
+    <div class="pin-detail-img-wrap">
+      <img src="{{ pin.image.url }}" alt="{{ pin.title }}">
+    </div>
+
+    <!-- Content -->
+    <div class="pin-detail-content">
+      <div class="pin-detail-header">
+        <div></div>
+        <div class="pin-detail-actions">
+          {% if user.is_authenticated %}
+          <button class="icon-btn" id="likeBtn" onclick="toggleLike({{ pin.id }}, this)" title="Like">
+            ♥
+          </button>
+          <button class="icon-btn" id="saveBtn" onclick="toggleSave({{ pin.id }}, this)" title="Save">
+            🔖
+          </button>
+          {% endif %}
+          {% if pin.link %}
+          <a href="{{ pin.link }}" target="_blank" rel="noopener" class="icon-btn" title="Visit link">↗</a>
+          {% endif %}
+          {% if user == pin.author %}
+          <button class="icon-btn" onclick="deletePin({{ pin.id }})" title="Delete" style="color:#e53935">🗑</button>
+          {% endif %}
+        </div>
+      </div>
+
+      <span class="pin-detail-category">{{ pin.get_category_display }}</span>
+      <h1 class="pin-detail-title">{{ pin.title }}</h1>
+
+      {% if pin.description %}
+      <p class="pin-detail-desc">{{ pin.description }}</p>
+      {% endif %}
+
+      {% if pin.get_tags_list %}
+      <div class="tags-wrap">
+        {% for tag in pin.get_tags_list %}
+        <span class="tag">#{{ tag }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="pin-detail-stats">
+        <span class="pin-detail-stat" id="likeStat">♥ <strong id="likeCount">{{ pin.likes_count }}</strong> likes</span>
+        <span class="pin-detail-stat">🔖 <strong>{{ pin.saves_count }}</strong> saves</span>
+        <span class="pin-detail-stat">💬 <strong>{{ pin.comments_count }}</strong> comments</span>
+      </div>
+
+      <!-- Author -->
+      <div class="pin-detail-author-row">
+        {% if pin.author.profile.avatar %}
+          <img src="{{ pin.author.profile.avatar.url }}" alt="{{ pin.author.username }}"
+               style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--border)">
+        {% else %}
+          <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--gold));display:grid;place-items:center;color:white;font-weight:700;font-size:18px;flex-shrink:0;">
+            {{ pin.author.username|first|upper }}
+          </div>
+        {% endif %}
+        <div class="pin-detail-author-info">
+          <a href="/profile/{{ pin.author.username }}/" class="pin-detail-author-name">
+            {{ pin.author.get_full_name|default:pin.author.username }}
+          </a>
+          <div class="pin-detail-author-sub">@{{ pin.author.username }} · {{ pin.created_at|date:"M j, Y" }}</div>
+        </div>
+        {% if user.is_authenticated and user != pin.author %}
+        <button class="follow-btn" id="followBtn"
+                onclick="toggleFollow({{ pin.author.id }}, this)">
+          Follow
+        </button>
+        {% endif %}
+      </div>
+
+      <!-- Comments -->
+      <div class="comments-section" data-pin-id="{{ pin.id }}">
+        <div class="comments-title">Comments</div>
+        <div class="comments-list"></div>
+
+        {% if user.is_authenticated %}
+        <div class="comment-form">
+          {% if user.profile.avatar %}
+            <img src="{{ user.profile.avatar.url }}" alt="{{ user.username }}" class="comment-avatar">
+          {% else %}
+            <div class="comment-avatar" style="background:linear-gradient(135deg,var(--accent),var(--gold));display:grid;place-items:center;color:white;font-weight:700;font-size:14px;flex-shrink:0;">
+              {{ user.username|first|upper }}
+            </div>
+          {% endif %}
+          <textarea class="comment-input" placeholder="Add a comment…" rows="1"></textarea>
+          <button class="comment-submit">Post</button>
+        </div>
+        {% else %}
+        <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">
+          <a href="/login/" style="color:var(--accent)">Log in</a> to leave a comment.
+        </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if related_pins %}
+  <div class="related-section">
+    <h2 class="related-title">More like this</h2>
+    <div class="masonry-container" id="relatedGrid">
+      {% for rpin in related_pins %}
+      <div class="pin-card" onclick="window.location.href='/pin/{{ rpin.id }}/'">
+        <div class="pin-card-img-wrap">
+          <img src="{{ rpin.image.url }}" alt="{{ rpin.title }}" loading="lazy">
+        </div>
+        <div class="pin-card-body">
+          <div class="pin-card-title">{{ rpin.title }}</div>
+          <div class="pin-card-meta">
+            <a href="/profile/{{ rpin.author.username }}/" class="pin-card-author" onclick="event.stopPropagation()">
+              <span class="truncate">{{ rpin.author.username }}</span>
+            </a>
+            <div class="pin-card-stats">
+              <span class="pin-stat">♥ {{ rpin.likes_count }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function deletePin(pinId) {
+  if (!confirm('Delete this pin? This cannot be undone.')) return;
+  const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+  const res = await fetch(`/api/pins/${pinId}/`, {
+    method: 'DELETE',
+    headers: { 'X-CSRFToken': csrfToken }
+  });
+  if (res.status === 204) {
+    Toast.success('Pin deleted');
+    setTimeout(() => window.location.href = '/', 800);
+  }
+}
+
+// Initialize like/save state
+document.addEventListener('DOMContentLoaded', async () => {
+  {% if user.is_authenticated %}
+  try {
+    const data = await apiGet('/api/pins/{{ pin.id }}/');
+    const likeBtn = document.querySelector('#likeBtn');
+    const saveBtn = document.querySelector('#saveBtn');
+    if (likeBtn && data.is_liked) likeBtn.classList.add('liked');
+    if (saveBtn && data.is_saved) saveBtn.classList.add('saved');
+  } catch (e) {}
+  {% endif %}
+});
+</script>
+{% endblock %}

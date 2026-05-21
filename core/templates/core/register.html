@@ -1,0 +1,78 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Create Account — PinVault{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="nav-logo-icon">📌</div>
+      <span class="nav-logo-text">PinVault</span>
+    </div>
+    <h1 class="auth-title">Join PinVault</h1>
+    <p class="auth-subtitle">Create your account and start collecting beautiful ideas.</p>
+
+    {% for message in messages %}
+    <div class="alert {% if 'Welcome' in message.message %}alert-success{% else %}alert-error{% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+
+    <form method="post" id="registerForm">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" name="username" class="form-control" placeholder="Choose a username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-control" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" id="pw1" class="form-control" placeholder="At least 6 characters" required minlength="6">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input type="password" name="password2" id="pw2" class="form-control" placeholder="Repeat your password" required>
+        <div class="form-hint" id="pwHint"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:8px;">Create Account →</button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="/login/">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const pw1 = document.querySelector('#pw1');
+  const pw2 = document.querySelector('#pw2');
+  const hint = document.querySelector('#pwHint');
+
+  pw2.addEventListener('input', () => {
+    if (pw2.value && pw1.value !== pw2.value) {
+      hint.textContent = '⚠ Passwords do not match';
+      hint.style.color = '#e53935';
+    } else if (pw2.value) {
+      hint.textContent = '✓ Passwords match';
+      hint.style.color = 'var(--accent2)';
+    } else {
+      hint.textContent = '';
+    }
+  });
+
+  document.querySelector('#registerForm').addEventListener('submit', e => {
+    if (pw1.value !== pw2.value) {
+      e.preventDefault();
+      hint.textContent = '⚠ Passwords do not match';
+      hint.style.color = '#e53935';
+    }
+  });
+</script>
+{% endblock %}

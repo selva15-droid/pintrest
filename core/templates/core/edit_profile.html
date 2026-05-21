@@ -1,0 +1,80 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Edit Profile — PinVault{% endblock %}
+
+{% block content %}
+<div class="edit-profile-page">
+  <div class="edit-profile-card">
+    <h1 style="font-family:'Playfair Display',serif;font-size:26px;margin-bottom:6px;">Edit Profile</h1>
+    <p style="color:var(--text-muted);font-size:14px;margin-bottom:32px;">Update your public profile information</p>
+
+    {% for message in messages %}
+    <div class="alert alert-success">✓ {{ message }}</div>
+    {% endfor %}
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <!-- Avatar -->
+      <div class="avatar-upload-wrap">
+        {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" alt="Avatar" class="avatar-upload-preview" id="avatarPreview">
+        {% else %}
+          <div class="avatar-upload-preview" id="avatarPreview"
+               style="background:linear-gradient(135deg,var(--accent),var(--gold));display:grid;place-items:center;color:white;font-size:36px;font-weight:700;">
+            {{ request.user.username|first|upper }}
+          </div>
+        {% endif %}
+        <label for="avatarInput" class="avatar-upload-btn">Change Photo</label>
+        <input type="file" name="avatar" id="avatarInput" accept="image/*" style="display:none">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">First Name</label>
+        <input type="text" name="first_name" class="form-control"
+               value="{{ request.user.first_name }}" placeholder="Your first name">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Last Name</label>
+        <input type="text" name="last_name" class="form-control"
+               value="{{ request.user.last_name }}" placeholder="Your last name">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Bio</label>
+        <textarea name="bio" class="form-control textarea" rows="3"
+                  placeholder="Tell the world a little about yourself…" maxlength="300">{{ profile.bio }}</textarea>
+        <div class="char-counter">{{ profile.bio|length }}/300</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Website</label>
+        <input type="url" name="website" class="form-control"
+               value="{{ profile.website }}" placeholder="https://yourwebsite.com">
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:24px;">
+        <a href="/profile/{{ request.user.username }}/" class="btn btn-secondary" style="flex:1;text-align:center;">
+          Cancel
+        </a>
+        <button type="submit" class="btn btn-primary" style="flex:2;">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Live char counter for bio
+const bioInput = document.querySelector('[name="bio"]');
+const counter = document.querySelector('.char-counter');
+if (bioInput && counter) {
+  bioInput.addEventListener('input', () => {
+    counter.textContent = `${bioInput.value.length}/300`;
+  });
+}
+</script>
+{% endblock %}

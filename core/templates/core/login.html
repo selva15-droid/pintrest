@@ -1,0 +1,39 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Log In — PinVault{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="nav-logo-icon">📌</div>
+      <span class="nav-logo-text">PinVault</span>
+    </div>
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to discover and save beautiful ideas.</p>
+
+    {% for message in messages %}
+    <div class="alert alert-error">⚠ {{ message }}</div>
+    {% endfor %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" name="username" class="form-control" placeholder="Your username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" placeholder="Your password" required>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:8px;">Sign In →</button>
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="/register/">Create one</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
